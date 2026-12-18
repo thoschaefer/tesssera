@@ -37,10 +37,15 @@ jobs:
       - name: E2E tests
         run: make test-e2e
 
+      # The site's path: "/<repo>" for a project site, "" for a custom domain
+      - id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build
         run: make build
         env:
           SOURCE_DATE_EPOCH: ${{ github.event.head_commit.timestamp }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
 
       - uses: actions/upload-pages-artifact@v3
         with:

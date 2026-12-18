@@ -88,8 +88,12 @@ function escapePodPlugin(): Plugin {
   }
 }
 
+// Where the site is served: '/' for its own domain, '/<repo>/' for a
+// GitHub Pages project site (set by the Pages workflow)
+const base = process.env.BASE_PATH ?? '/'
+
 export default defineConfig(() => ({
-  base: '/',
+  base,
   plugins: [react(), cspPlugin(), escapePodPlugin()],
   define: {
     '__BUILD_COMMIT__': JSON.stringify(getGitCommit()),
