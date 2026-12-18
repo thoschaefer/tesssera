@@ -1,4 +1,5 @@
 import { splitSecret, combineShares, decodeShare, type SplitResult } from './crypto';
+import { getShareFilename } from './pdfExport';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const WARN_FILE_SIZE = 1 * 1024 * 1024; // 1MB
@@ -133,21 +134,8 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-function sanitizeDescription(description: string): string {
-  return description
-    .slice(0, 30)
-    .replace(/[^a-zA-Z0-9_-]/g, '_')
-    .replace(/_+/g, '_')
-    .toLowerCase();
-}
-
-function getShareTextFilename(index: number, total: number, description?: string): string {
-  const base = description ? sanitizeDescription(description) : 'share';
-  return `tesssera-${base}-share-${index}-of-${total}.txt`;
-}
-
-export function downloadShareAsText(share: string, index: number, total: number, description?: string): void {
-  const filename = getShareTextFilename(index, total, description);
+export function downloadShareAsText(share: string, index: number, total: number): void {
+  const filename = getShareFilename(index, total, 'txt');
   const blob = new Blob([share], { type: 'text/plain' });
   downloadBlob(blob, filename);
 }
@@ -155,10 +143,9 @@ export function downloadShareAsText(share: string, index: number, total: number,
 export function downloadAllSharesAsText(
   shares: readonly string[],
   total: number,
-  description?: string,
 ): void {
   for (const share of shares) {
     const meta = decodeShare(share);
-    downloadShareAsText(share, meta.index, total, description);
+    downloadShareAsText(share, meta.index, total);
   }
 }

@@ -46,7 +46,7 @@ export function SplitView() {
     if (!result) return;
     try {
       const { downloadShareEscapePod } = await import('../utils/escapePodExport');
-      await downloadShareEscapePod(share, index, result.total, description.trim() || undefined);
+      await downloadShareEscapePod(share, index, result.total);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Escape pod export failed');
     }
@@ -59,7 +59,7 @@ export function SplitView() {
       const { downloadShareEscapePod } = await import('../utils/escapePodExport');
       for (const shareStr of result.shares) {
         const meta = decodeShare(shareStr);
-        await downloadShareEscapePod(shareStr, meta.index, result.total, description.trim() || undefined);
+        await downloadShareEscapePod(shareStr, meta.index, result.total);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Escape pod export failed');

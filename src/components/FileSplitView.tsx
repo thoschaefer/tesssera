@@ -55,7 +55,7 @@ export function FileSplitView() {
     if (!result) return;
     setIsExporting(true);
     try {
-      downloadAllSharesAsText(result.shares, result.total, description.trim() || undefined);
+      downloadAllSharesAsText(result.shares, result.total);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Export failed');
     } finally {
@@ -89,7 +89,7 @@ export function FileSplitView() {
               id="file-description"
               value={description}
               onChange={(e) => setDescription(e.target.value.slice(0, DESCRIPTION_MAX_LENGTH))}
-              placeholder="Describe this file — used in share filenames..."
+              placeholder="Describe this file — shown above its shares..."
               rows={2}
               maxLength={DESCRIPTION_MAX_LENGTH}
             />
@@ -172,7 +172,7 @@ export function FileSplitView() {
                     <div className="share-item-actions">
                       <button
                         className="btn-copy"
-                        onClick={() => downloadShareAsText(share, meta.index, result.total, description.trim() || undefined)}
+                        onClick={() => downloadShareAsText(share, meta.index, result.total)}
                         title="Download as .txt file"
                       >
                         .txt

@@ -38,10 +38,9 @@ export async function downloadShareEscapePod(
   share: string,
   index: number,
   total: number,
-  description?: string,
 ): Promise<void> {
   const template = await getTemplate();
   const html = buildShareEscapePod(template, share);
-  const filename = getShareFilename(index, total, 'html', description);
+  const filename = getShareFilename(index, total, 'html');
   triggerDownload(html, filename, 'text/html');
 }

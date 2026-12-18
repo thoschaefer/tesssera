@@ -385,15 +385,13 @@ export function triggerDownload(bytes: Uint8Array | string, filename: string, mi
   URL.revokeObjectURL(url);
 }
 
-function buildFilename(index: number, total: number, ext: string, description?: string): string {
-  const safeName = description
-    ? description.slice(0, 30).replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').toLowerCase()
-    : 'share';
-  return `tesssera-${safeName}-share-${index}-of-${total}.${ext}`;
-}
-
-export function getShareFilename(index: number, total: number, ext: string, description?: string): string {
-  return buildFilename(index, total, ext, description);
+/**
+ * A downloaded share's file name. The description stays out of it: file
+ * names show up in folder listings, download histories, backups and
+ * synced folders, where the description would say what the share is for.
+ */
+export function getShareFilename(index: number, total: number, ext: string): string {
+  return `tesssera-share-${index}-of-${total}.${ext}`;
 }
 
 export async function exportSingleSharePDF(
@@ -404,7 +402,7 @@ export async function exportSingleSharePDF(
   description?: string,
 ): Promise<void> {
   const pdfBytes = await buildSingleSharePDF(share, index, threshold, total, description);
-  triggerDownload(pdfBytes, buildFilename(index, total, 'pdf', description), 'application/pdf');
+  triggerDownload(pdfBytes, getShareFilename(index, total, 'pdf'), 'application/pdf');
 }
 
 export async function exportAllSharesPDF(
