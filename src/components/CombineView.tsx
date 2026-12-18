@@ -279,6 +279,10 @@ export function CombineView() {
               <div className="form-group">
                 <label htmlFor="shareInput">Paste Share Text</label>
                 <textarea
+                  spellCheck={false}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
                   id="shareInput"
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}

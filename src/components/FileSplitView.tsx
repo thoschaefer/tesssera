@@ -82,6 +82,10 @@ export function FileSplitView() {
           <div className="form-group">
             <label htmlFor="file-description">Description (optional)</label>
             <textarea
+              spellCheck={false}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
               id="file-description"
               value={description}
               onChange={(e) => setDescription(e.target.value.slice(0, DESCRIPTION_MAX_LENGTH))}

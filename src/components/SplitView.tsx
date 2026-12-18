@@ -84,6 +84,10 @@ export function SplitView() {
           <div className="form-group">
             <label htmlFor="description">Description (optional)</label>
             <textarea
+              spellCheck={false}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value.slice(0, DESCRIPTION_MAX_LENGTH))}
@@ -97,6 +101,10 @@ export function SplitView() {
           <div className="form-group">
             <label htmlFor="secret">Your Secret</label>
             <textarea
+              spellCheck={false}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
               id="secret"
               value={secret}
               onChange={(e) => setSecret(e.target.value)}

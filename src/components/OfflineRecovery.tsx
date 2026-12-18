@@ -210,6 +210,10 @@ export function OfflineRecovery({ preloadedShare }: OfflineRecoveryProps) {
             </label>
             <div className="input-row">
               <textarea
+                spellCheck={false}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
                 id={`share-${index}`}
                 value={share}
                 onChange={(e) => handleShareChange(index, e.target.value)}

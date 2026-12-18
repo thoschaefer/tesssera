@@ -217,6 +217,10 @@ export function FileCombineView() {
               <div className="form-group">
                 <label htmlFor="fileShareInput">Paste Share Text</label>
                 <textarea
+                  spellCheck={false}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
                   id="fileShareInput"
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
