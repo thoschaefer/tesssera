@@ -252,16 +252,8 @@ function buildPageContentStream(
   }
   stream += 'ET\n';
 
-  // --- URL ---
-  y -= 4;
-  stream += 'BT\n';
-  stream += `/F2 9 Tf\n`;
-  stream += `${MARGIN} ${y} Td\n`;
-  stream += `(${pdfString(siteUrl())}) Tj\n`;
-  stream += 'ET\n';
-
   // --- Separator line ---
-  y -= 14;
+  y -= 4;
   stream += `${MARGIN} ${y} m ${PAGE_WIDTH - MARGIN} ${y} l 0.5 w S\n`;
 
   // --- QR Code (centered, in the lower half, clear of the fold) ---
