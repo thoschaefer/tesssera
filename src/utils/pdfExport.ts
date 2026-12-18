@@ -313,16 +313,19 @@ function buildPageContentStream(
   // --- Description (multi-line, word-wrapped) ---
   if (description) {
     const descLines = wrapTextToWidth(description, 12, TEXT_WIDTH);
-    y -= 20;
+    y -= 20 - 17; // first baseline 20 below the separator, then 17 apart
     stream += 'BT\n';
     stream += `/F1 12 Tf\n`;
-    stream += `${MARGIN} ${y} Td\n`;
     for (const line of descLines) {
-      stream += `(${pdfString(line)}) Tj\n`;
-      stream += '0 -17 Td\n';
       y -= 17;
+      stream += `1 0 0 1 ${MARGIN} ${y} Tm\n`;
+      stream += `(${pdfString(line)}) Tj\n`;
     }
     stream += 'ET\n';
+
+    // --- Separator line under the description ---
+    y -= 9;
+    stream += `${MARGIN} ${y} m ${PAGE_WIDTH - MARGIN} ${y} l 0.5 w S\n`;
   }
 
   // --- Instructional text ---
