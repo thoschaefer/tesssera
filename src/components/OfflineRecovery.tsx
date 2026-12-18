@@ -83,13 +83,13 @@ export function OfflineRecovery({ preloadedShare }: OfflineRecoveryProps) {
   };
 
   const addShareFromUpload = (shareData: string) => {
-    const emptyIndex = shares.findIndex(s => s === '');
-    if (emptyIndex >= 0) {
-      const updated = shares.map((s, i) => (i === emptyIndex ? shareData : s));
-      setShares(updated);
-    } else {
-      setShares([...shares, shareData]);
-    }
+    // Functional update: several files uploaded at once each get a field
+    setShares(prev => {
+      const emptyIndex = prev.findIndex(s => s === '');
+      return emptyIndex >= 0
+        ? prev.map((s, i) => (i === emptyIndex ? shareData : s))
+        : [...prev, shareData];
+    });
 
     if (isValidShare(shareData)) {
       setThreshold(decodeShare(shareData).threshold);
