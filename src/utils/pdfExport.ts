@@ -125,34 +125,86 @@ async function rasterizeSvg(svgString: string, size: number): Promise<QrImageDat
 // PDF text helpers
 // ---------------------------------------------------------------------------
 
-function pdfString(str: string): string {
-  return str
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
+// The fonts use WinAnsiEncoding (Windows-1252): one byte per character,
+// covering ASCII, Latin-1 (ä, ö, ü, ß, é, ...) and a few more below.
+// Bytes 0xA0-0xFF match Unicode U+00A0-U+00FF; 0x80-0x9F are these:
+const WIN_ANSI_EXTRAS: Readonly<Record<string, number>> = {
+  '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87,
+  'ˆ': 0x88, '‰': 0x89, 'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e,
+  '\u2018': 0x91, '\u2019': 0x92, '\u201c': 0x93, '\u201d': 0x94, '•': 0x95,
+  '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c,
+  'ž': 0x9e, 'Ÿ': 0x9f,
+};
+
+/** The WinAnsiEncoding byte for `char`, or undefined if it has none. */
+function winAnsiCode(char: string): number | undefined {
+  const code = char.codePointAt(0)!;
+  if (code >= 0x20 && code <= 0x7e) return code;
+  if (code >= 0xa0 && code <= 0xff) return code;
+  return WIN_ANSI_EXTRAS[char];
+}
+
+/**
+ * `str` as the inside of a PDF string literal for a WinAnsiEncoding font.
+ * Text is first composed (NFC), so "u" plus a combining diaeresis becomes
+ * "ü". Bytes above ASCII are written as octal escapes, so the content
+ * stream stays ASCII. Characters the encoding lacks become "?".
+ */
+export function pdfString(str: string): string {
+  let out = '';
+  for (const char of str.normalize('NFC')) {
+    const code = winAnsiCode(char);
+    if (code === undefined) {
+      out += '?';
+    } else if (char === '\\' || char === '(' || char === ')') {
+      out += `\\${char}`;
+    } else if (code > 0x7e) {
+      out += `\\${code.toString(8).padStart(3, '0')}`;
+    } else {
+      out += char;
+    }
+  }
+  return out;
 }
 
 // Helvetica glyph widths (Adobe AFM, 1/1000 of the font size) for the
-// printable ASCII characters 32 (space) to 126 (~), in StandardEncoding.
+// printable ASCII characters 32 (space) to 126 (~), in WinAnsiEncoding.
 // prettier-ignore
 const HELVETICA_WIDTHS = [
-  278, 278, 355, 556, 556, 889, 667, 222, 333, 333, 389, 584, 278, 333, 278, 278, // space to /
+  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, // space to /
   556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, // 0 to ?
   1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, // @ to O
   667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, // P to _
-  222, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, // ` to o
+  333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, // ` to o
   556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,      // p to ~
 ];
+// A few wide characters common in German text.
+const HELVETICA_EXTRA_WIDTHS: Readonly<Record<string, number>> = {
+  'ß': 611, '€': 556, '„': 333, '\u201c': 333, '\u201d': 333, '–': 556, '—': 1000,
+};
 // Any other character is counted as wide as the widest glyph, so text
 // never runs past its line.
 const HELVETICA_UNKNOWN_WIDTH = 1015;
 
+/**
+ * Helvetica width of one character, in 1/1000 of the font size. An
+ * accented letter (ä, é, ...) is as wide as its base letter.
+ */
+function helveticaCharWidth(char: string): number {
+  const ascii = HELVETICA_WIDTHS[char.charCodeAt(0) - 32];
+  if (ascii !== undefined) return ascii;
+  const extra = HELVETICA_EXTRA_WIDTHS[char];
+  if (extra !== undefined) return extra;
+  const base = char.normalize('NFD')[0]!;
+  if (base !== char) return HELVETICA_WIDTHS[base.charCodeAt(0) - 32] ?? HELVETICA_UNKNOWN_WIDTH;
+  return HELVETICA_UNKNOWN_WIDTH;
+}
+
 /** Width of `text` set in Helvetica at `fontSize`, in points. */
 export function helveticaWidth(text: string, fontSize: number): number {
   let units = 0;
-  for (const char of text) {
-    const code = char.charCodeAt(0);
-    units += HELVETICA_WIDTHS[code - 32] ?? HELVETICA_UNKNOWN_WIDTH;
+  for (const char of text.normalize('NFC')) {
+    units += helveticaCharWidth(char);
   }
   return (units * fontSize) / 1000;
 }
@@ -167,7 +219,7 @@ export function wrapTextToWidth(text: string, fontSize: number, maxWidth: number
   const lines: string[] = [];
   let current = '';
 
-  for (const word of text.split(/\s+/).filter((w) => w.length > 0)) {
+  for (const word of text.normalize('NFC').split(/\s+/).filter((w) => w.length > 0)) {
     const candidate = current.length === 0 ? word : `${current} ${word}`;
     if (fits(candidate)) {
       current = candidate;
@@ -420,10 +472,10 @@ export async function buildSingleSharePDF(
   );
 
   const font1ObjNum = addObject(
-    '<<\n/Type /Font\n/Subtype /Type1\n/BaseFont /Helvetica\n>>',
+    '<<\n/Type /Font\n/Subtype /Type1\n/BaseFont /Helvetica\n/Encoding /WinAnsiEncoding\n>>',
   );
   const font2ObjNum = addObject(
-    '<<\n/Type /Font\n/Subtype /Type1\n/BaseFont /Courier\n>>',
+    '<<\n/Type /Font\n/Subtype /Type1\n/BaseFont /Courier\n/Encoding /WinAnsiEncoding\n>>',
   );
 
   const resourcesObjNum = addObject(

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shareTextLayout, helveticaWidth, wrapTextToWidth } from '../pdfExport';
+import { shareTextLayout, helveticaWidth, wrapTextToWidth, pdfString } from '../pdfExport';
 
 describe('shareTextLayout', () => {
   it('uses 12pt for a short share', () => {
@@ -24,8 +24,13 @@ describe('helveticaWidth', () => {
     expect(helveticaWidth('W i', 10)).toBeCloseTo(14.44);
   });
 
-  it('counts characters outside printable ASCII as the widest glyph', () => {
-    expect(helveticaWidth('ü', 10)).toBeCloseTo(10.15);
+  it('counts an accented letter as wide as its base letter', () => {
+    expect(helveticaWidth('ü', 10)).toBeCloseTo(helveticaWidth('u', 10));
+    expect(helveticaWidth('Ö', 10)).toBeCloseTo(helveticaWidth('O', 10));
+  });
+
+  it('counts characters it has no width for as the widest glyph', () => {
+    expect(helveticaWidth('漢', 10)).toBeCloseTo(10.15);
   });
 });
 
@@ -51,5 +56,29 @@ describe('wrapTextToWidth', () => {
 
   it('returns no lines for blank text', () => {
     expect(wrapTextToWidth('   ', 12, 100)).toEqual([]);
+  });
+});
+
+describe('pdfString', () => {
+  it('writes German umlauts and ß as WinAnsi octal escapes', () => {
+    expect(pdfString('Äpfel, Öl, Übung, ä ö ü ß')).toBe(
+      '\\304pfel, \\326l, \\334bung, \\344 \\366 \\374 \\337',
+    );
+  });
+
+  it('composes a base letter and combining diaeresis into one umlaut', () => {
+    expect(pdfString('u\u0308')).toBe('\\374');
+  });
+
+  it('writes German quotes and the euro sign from the 0x80-0x9F range', () => {
+    expect(pdfString('\u201eHallo\u201c 5 \u20ac')).toBe('\\204Hallo\\223 5 \\200');
+  });
+
+  it('escapes backslashes and parentheses', () => {
+    expect(pdfString('a\\b (c)')).toBe('a\\\\b \\(c\\)');
+  });
+
+  it('replaces characters the encoding lacks with a question mark', () => {
+    expect(pdfString('漢 \u{1F600}')).toBe('? ?');
   });
 });
