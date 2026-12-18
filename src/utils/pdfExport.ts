@@ -21,6 +21,7 @@ const PAGE_WIDTH = 595; // A4
 const PAGE_HEIGHT = 842;
 const QR_SIZE = 200;
 const MARGIN = 50;
+const TEXT_WIDTH = PAGE_WIDTH - 2 * MARGIN;
 
 // The page may be printed on A5 and folded in half. The fold runs across
 // the middle of the page; the QR code sits in the lower half, clear of it.
@@ -131,20 +132,59 @@ function pdfString(str: string): string {
     .replace(/\)/g, '\\)');
 }
 
-function wrapTextAtWords(text: string, maxChars: number): readonly string[] {
-  const words = text.split(/\s+/);
+// Helvetica glyph widths (Adobe AFM, 1/1000 of the font size) for the
+// printable ASCII characters 32 (space) to 126 (~), in StandardEncoding.
+// prettier-ignore
+const HELVETICA_WIDTHS = [
+  278, 278, 355, 556, 556, 889, 667, 222, 333, 333, 389, 584, 278, 333, 278, 278, // space to /
+  556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, // 0 to ?
+  1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, // @ to O
+  667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, // P to _
+  222, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, // ` to o
+  556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,      // p to ~
+];
+// Any other character is counted as wide as the widest glyph, so text
+// never runs past its line.
+const HELVETICA_UNKNOWN_WIDTH = 1015;
+
+/** Width of `text` set in Helvetica at `fontSize`, in points. */
+export function helveticaWidth(text: string, fontSize: number): number {
+  let units = 0;
+  for (const char of text) {
+    const code = char.charCodeAt(0);
+    units += HELVETICA_WIDTHS[code - 32] ?? HELVETICA_UNKNOWN_WIDTH;
+  }
+  return (units * fontSize) / 1000;
+}
+
+/**
+ * Splits `text` into lines no wider than `maxWidth` points in Helvetica at
+ * `fontSize`. Breaks between words; a word too wide for a line on its own
+ * is broken between characters.
+ */
+export function wrapTextToWidth(text: string, fontSize: number, maxWidth: number): readonly string[] {
+  const fits = (line: string): boolean => helveticaWidth(line, fontSize) <= maxWidth;
   const lines: string[] = [];
   let current = '';
 
-  for (const word of words) {
-    if (current.length === 0) {
-      current = word;
-    } else if (current.length + 1 + word.length <= maxChars) {
-      current = `${current} ${word}`;
-    } else {
-      lines.push(current);
-      current = word;
+  for (const word of text.split(/\s+/).filter((w) => w.length > 0)) {
+    const candidate = current.length === 0 ? word : `${current} ${word}`;
+    if (fits(candidate)) {
+      current = candidate;
+      continue;
     }
+    if (current.length > 0) {
+      lines.push(current);
+    }
+    current = '';
+    for (const char of word) {
+      if (current.length > 0 && !fits(current + char)) {
+        lines.push(current);
+        current = '';
+      }
+      current += char;
+    }
+    // `current` now holds the end of the word; the next word may join it.
   }
   if (current.length > 0) {
     lines.push(current);
@@ -164,11 +204,10 @@ interface ShareTextLayout {
  * shares get smaller text; the smallest size is used if none fits.
  */
 export function shareTextLayout(shareLength: number, availableHeight: number): ShareTextLayout {
-  const textWidth = PAGE_WIDTH - 2 * MARGIN;
   let layout: ShareTextLayout | undefined;
   for (const fontSize of SHARE_FONT_SIZES) {
     const leading = Math.round(fontSize * LEADING_FACTOR * 10) / 10;
-    const charsPerLine = Math.floor(textWidth / (fontSize * COURIER_ADVANCE));
+    const charsPerLine = Math.floor(TEXT_WIDTH / (fontSize * COURIER_ADVANCE));
     const lineCount = Math.ceil(shareLength / charsPerLine);
     layout = { fontSize, leading, charsPerLine };
     if (fontSize + (lineCount - 1) * leading <= availableHeight) {
@@ -221,7 +260,7 @@ function buildPageContentStream(
 
   // --- Description (multi-line, word-wrapped) ---
   if (description) {
-    const descLines = wrapTextAtWords(description, 80);
+    const descLines = wrapTextToWidth(description, 12, TEXT_WIDTH);
     y -= 20;
     stream += 'BT\n';
     stream += `/F1 12 Tf\n`;
@@ -236,9 +275,10 @@ function buildPageContentStream(
 
   // --- Instructional text ---
   const othersNeeded = meta.threshold - 1;
-  const instructionLines = wrapTextAtWords(
+  const instructionLines = wrapTextToWidth(
     `This is a piece of a TESSSERA document. Combine it with ${othersNeeded} other ${othersNeeded === 1 ? 'part' : 'parts'} to reveal the secret.`,
-    85,
+    11,
+    TEXT_WIDTH,
   );
   y -= 20;
   stream += 'BT\n';
