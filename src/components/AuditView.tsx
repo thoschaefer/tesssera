@@ -1,3 +1,4 @@
+import { SOURCE_REPO, SOURCE_URL } from '../site';
 declare const __BUILD_COMMIT__: string;
 declare const __VENDOR_HASHES__: Record<string, string>;
 
@@ -52,7 +53,7 @@ export function AuditView() {
             <tr>
               <td>Source Code</td>
               <td>
-                <code>github.com/grawinkel/tesssera</code>
+                <code>{SOURCE_REPO}</code>
               </td>
             </tr>
           </tbody>
@@ -115,7 +116,7 @@ export function AuditView() {
         <ol className="verify-steps">
           <li>
             Clone the repository:
-            <pre><code>git clone https://github.com/grawinkel/tesssera.git</code></pre>
+            <pre><code>git clone {SOURCE_URL}.git</code></pre>
           </li>
           <li>
             Check out the exact commit:

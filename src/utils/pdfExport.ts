@@ -1,4 +1,5 @@
 import { decodeShare } from './crypto';
+import { siteUrl } from '../site';
 
 /**
  * Minimal PDF 1.4 generator. No dependencies.
@@ -214,7 +215,7 @@ function buildPageContentStream(
   stream += 'BT\n';
   stream += `/F2 9 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
-  stream += `(${pdfString('https://tesssera.z0id.net')}) Tj\n`;
+  stream += `(${pdfString(siteUrl())}) Tj\n`;
   stream += 'ET\n';
 
   // --- Separator line ---

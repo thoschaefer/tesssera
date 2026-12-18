@@ -13,7 +13,7 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <a href="https://tesssera.z0id.net" className="app-logo-link">
+        <a href={import.meta.env.BASE_URL} className="app-logo-link">
           <h1 className="app-logo">TE<span className="triple-s">SSS</span>ERA</h1>
         </a>
         <p className="tagline">Shamir Secret Sharing with QR Codes</p>
