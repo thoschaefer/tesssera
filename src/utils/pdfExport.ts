@@ -192,44 +192,44 @@ function buildPageContentStream(
   let stream = '';
 
   // --- TESSSERA header ---
-  y -= 18;
+  y -= 22;
   stream += 'BT\n';
-  stream += `/F1 18 Tf\n`;
+  stream += `/F1 22 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
   stream += `(${pdfString('TESSSERA')}) Tj\n`;
   stream += 'ET\n';
 
   // --- Share X of Y ---
-  y -= 18;
+  y -= 22;
   stream += 'BT\n';
-  stream += `/F1 12 Tf\n`;
+  stream += `/F1 15 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
   stream += `(${pdfString(`Share ${meta.index} of ${meta.total}`)}) Tj\n`;
   stream += 'ET\n';
 
   // --- Requires N shares ---
-  y -= 16;
+  y -= 19;
   stream += 'BT\n';
-  stream += `/F1 10 Tf\n`;
+  stream += `/F1 12 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
   stream += `(${pdfString(`Requires ${meta.threshold} shares to recover`)}) Tj\n`;
   stream += 'ET\n';
 
   // --- Separator line ---
-  y -= 10;
+  y -= 12;
   stream += `${MARGIN} ${y} m ${PAGE_WIDTH - MARGIN} ${y} l 0.5 w S\n`;
 
   // --- Description (multi-line, word-wrapped) ---
   if (description) {
-    const descLines = wrapTextAtWords(description, 85);
-    y -= 16;
+    const descLines = wrapTextAtWords(description, 80);
+    y -= 20;
     stream += 'BT\n';
-    stream += `/F1 10 Tf\n`;
+    stream += `/F1 12 Tf\n`;
     stream += `${MARGIN} ${y} Td\n`;
     for (const line of descLines) {
       stream += `(${pdfString(line)}) Tj\n`;
-      stream += '0 -14 Td\n';
-      y -= 14;
+      stream += '0 -17 Td\n';
+      y -= 17;
     }
     stream += 'ET\n';
   }
@@ -238,29 +238,29 @@ function buildPageContentStream(
   const othersNeeded = meta.threshold - 1;
   const instructionLines = wrapTextAtWords(
     `This is a piece of a TESSSERA document. Combine it with ${othersNeeded} other ${othersNeeded === 1 ? 'part' : 'parts'} to reveal the secret.`,
-    90,
+    85,
   );
-  y -= 16;
+  y -= 20;
   stream += 'BT\n';
-  stream += `/F1 9 Tf\n`;
+  stream += `/F1 11 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
   for (const line of instructionLines) {
     stream += `(${pdfString(line)}) Tj\n`;
-    stream += '0 -13 Td\n';
-    y -= 13;
+    stream += '0 -16 Td\n';
+    y -= 16;
   }
   stream += 'ET\n';
 
   // --- URL ---
   y -= 4;
   stream += 'BT\n';
-  stream += `/F2 9 Tf\n`;
+  stream += `/F2 11 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
   stream += `(${pdfString(siteUrl())}) Tj\n`;
   stream += 'ET\n';
 
   // --- Separator line ---
-  y -= 14;
+  y -= 16;
   stream += `${MARGIN} ${y} m ${PAGE_WIDTH - MARGIN} ${y} l 0.5 w S\n`;
 
   // --- QR Code (centered, in the lower half, clear of the fold) ---
