@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shareTextLayout, helveticaWidth, wrapTextToWidth, pdfString } from '../pdfExport';
+import { shareTextLayout, helveticaWidth, wrapTextToWidth, pdfString, formatDate } from '../pdfExport';
 
 describe('shareTextLayout', () => {
   it('uses 12pt for a short share', () => {
@@ -80,5 +80,12 @@ describe('pdfString', () => {
 
   it('replaces characters the encoding lacks with a question mark', () => {
     expect(pdfString('漢 \u{1F600}')).toBe('? ?');
+  });
+});
+
+describe('formatDate', () => {
+  it('writes the local date as YYYY-MM-DD with zero padding', () => {
+    expect(formatDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(formatDate(new Date(2026, 11, 18))).toBe('2026-12-18');
   });
 });

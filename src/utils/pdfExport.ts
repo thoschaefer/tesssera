@@ -269,6 +269,14 @@ export function shareTextLayout(shareLength: number, availableHeight: number): S
   return layout!;
 }
 
+/** `date` as YYYY-MM-DD in the local time zone: the same in every language. */
+export function formatDate(date: Date): string {
+  const year = String(date.getFullYear());
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 // ---------------------------------------------------------------------------
 // PDF page content stream
 // ---------------------------------------------------------------------------
@@ -277,7 +285,8 @@ function buildPageContentStream(
   share: string,
   meta: { readonly index: number; readonly total: number; readonly threshold: number },
   imageRef: string,
-  description?: string,
+  description: string | undefined,
+  date: Date,
 ): Uint8Array {
   let y = PAGE_HEIGHT - MARGIN;
   let stream = '';
@@ -288,6 +297,15 @@ function buildPageContentStream(
   stream += `/F1 22 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
   stream += `(${pdfString('TESSSERA')}) Tj\n`;
+  stream += 'ET\n';
+
+  // --- Date, right-aligned on the title line ---
+  const dateText = formatDate(date);
+  const dateX = PAGE_WIDTH - MARGIN - helveticaWidth(dateText, 12);
+  stream += 'BT\n';
+  stream += `/F1 12 Tf\n`;
+  stream += `${dateX} ${y} Td\n`;
+  stream += `(${pdfString(dateText)}) Tj\n`;
   stream += 'ET\n';
 
   // --- Share X of Y ---
@@ -448,6 +466,7 @@ export async function buildSingleSharePDF(
   threshold: number,
   total: number,
   description?: string,
+  date: Date = new Date(),
 ): Promise<Uint8Array> {
   const qrImage = await qrToRgb(share, QR_SIZE);
   const meta = { index, total, threshold };
@@ -468,7 +487,7 @@ export async function buildSingleSharePDF(
     qrImage.pixels,
   );
 
-  const streamBytes = buildPageContentStream(share, meta, 'Im0', description);
+  const streamBytes = buildPageContentStream(share, meta, 'Im0', description, date);
   const contentObjNum = addObject(
     `<<\n/Length ${streamBytes.length}\n>>`,
     streamBytes,
@@ -530,8 +549,9 @@ export async function exportSingleSharePDF(
   threshold: number,
   total: number,
   description?: string,
+  date: Date = new Date(),
 ): Promise<void> {
-  const pdfBytes = await buildSingleSharePDF(share, index, threshold, total, description);
+  const pdfBytes = await buildSingleSharePDF(share, index, threshold, total, description, date);
   triggerDownload(pdfBytes, getShareFilename(index, total, 'pdf'), 'application/pdf');
 }
 
@@ -541,8 +561,9 @@ export async function exportAllSharesPDF(
   total: number,
   description?: string,
 ): Promise<void> {
+  const date = new Date(); // one date for all shares, even across midnight
   for (const shareStr of shares) {
     const meta = decodeShare(shareStr);
-    await exportSingleSharePDF(shareStr, meta.index, threshold, total, description);
+    await exportSingleSharePDF(shareStr, meta.index, threshold, total, description, date);
   }
 }
