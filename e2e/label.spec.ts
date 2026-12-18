@@ -17,7 +17,7 @@ test.describe('Label Feature', () => {
     await expect(page.locator('.success-banner')).toContainText('Secret split')
   })
 
-  test('PDF download filename includes sanitized description', async ({ page }) => {
+  test('PDF download filename leaves out the description', async ({ page }) => {
     await splitSecret(page, 'labeled secret', {
       totalShares: 3,
       threshold: 2,
@@ -28,9 +28,7 @@ test.describe('Label Feature', () => {
     await page.click('button:has-text("Download All PDFs")')
     const download = await downloadPromise
 
-    const filename = download.suggestedFilename().toLowerCase()
-    expect(filename).toContain('master')
-    expect(filename).toContain('password')
+    expect(download.suggestedFilename()).toMatch(/^tesssera-share-\d-of-3\.pdf$/)
   })
 
   test('empty description: no prefix in banner, generic PDF filename', async ({ page }) => {

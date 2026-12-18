@@ -16,7 +16,7 @@ test.describe('PDF Download', () => {
     expect(download.suggestedFilename()).toMatch(/\.pdf$/)
   })
 
-  test('PDF filename includes description when provided', async ({ page }) => {
+  test('PDF filename leaves out the description when provided', async ({ page }) => {
     await splitSecret(page, 'labeled pdf test', {
       totalShares: 3,
       threshold: 2,
@@ -27,7 +27,7 @@ test.describe('PDF Download', () => {
     await page.click('button:has-text("Download All PDFs")')
     const download = await downloadPromise
 
-    expect(download.suggestedFilename().toLowerCase()).toContain('my_wallet')
+    expect(download.suggestedFilename()).toMatch(/^tesssera-share-\d-of-3\.pdf$/)
   })
 
   test('PDF filename uses "share" when no description', async ({ page }) => {
