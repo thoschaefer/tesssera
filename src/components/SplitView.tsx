@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { splitSecret, decodeShare, type SplitResult } from '../utils/crypto';
-import { exportAllSharesPDF } from '../utils/pdfExport';
+import {
+  exportAllSharesPDF,
+  defaultPdfLanguage,
+  PDF_LANGUAGE_NAMES,
+  type PdfLanguage,
+} from '../utils/pdfExport';
 import { ShareDisplay } from './ShareDisplay';
 
 const DESCRIPTION_MAX_LENGTH = 250;
@@ -13,6 +18,9 @@ export function SplitView() {
   const [result, setResult] = useState<SplitResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [pdfLanguage, setPdfLanguage] = useState<PdfLanguage>(() =>
+    defaultPdfLanguage(navigator.language),
+  );
 
   const handleSplit = async () => {
     setError(null);
@@ -29,12 +37,10 @@ export function SplitView() {
     if (!result) return;
     setIsExporting(true);
     try {
-      await exportAllSharesPDF(
-        result.shares,
-        result.threshold,
-        result.total,
-        description.trim() || undefined,
-      );
+      await exportAllSharesPDF(result.shares, result.threshold, result.total, {
+        description: description.trim() || undefined,
+        language: pdfLanguage,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'PDF export failed');
     } finally {
@@ -165,6 +171,7 @@ export function SplitView() {
             threshold={result.threshold}
             total={result.total}
             description={description.trim() || undefined}
+            pdfLanguage={pdfLanguage}
             onDownloadPod={handleDownloadPod}
           />
 
@@ -174,6 +181,20 @@ export function SplitView() {
               <p className="export-group-desc">
                 One page per share with QR code and full text. Print and store in separate locations.
               </p>
+              <div className="form-group">
+                <label htmlFor="pdfLanguage">PDF language</label>
+                <select
+                  id="pdfLanguage"
+                  value={pdfLanguage}
+                  onChange={(e) => setPdfLanguage(e.target.value as PdfLanguage)}
+                >
+                  {(Object.keys(PDF_LANGUAGE_NAMES) as PdfLanguage[]).map((language) => (
+                    <option key={language} value={language}>
+                      {PDF_LANGUAGE_NAMES[language]}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button
                 className="btn primary"
                 onClick={handleExportPDF}

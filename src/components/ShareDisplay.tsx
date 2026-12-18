@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { QRCodeSVG } from '../vendor/qrcode';
 import { decodeShare } from '../utils/crypto';
-import { exportSingleSharePDF } from '../utils/pdfExport';
+import { exportSingleSharePDF, type PdfLanguage } from '../utils/pdfExport';
 
 interface ShareDisplayProps {
   readonly shares: readonly string[];
   readonly threshold: number;
   readonly total: number;
   readonly description?: string;
+  readonly pdfLanguage?: PdfLanguage;
   readonly onDownloadPod?: (share: string, index: number) => void;
 }
 
-export function ShareDisplay({ shares, threshold, total, description, onDownloadPod }: ShareDisplayProps) {
+export function ShareDisplay({ shares, threshold, total, description, pdfLanguage, onDownloadPod }: ShareDisplayProps) {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [exportingIndex, setExportingIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +35,10 @@ export function ShareDisplay({ shares, threshold, total, description, onDownload
     setExportingIndex(shareIndex);
     setError(null);
     try {
-      await exportSingleSharePDF(share, shareIndex, threshold, total, description);
+      await exportSingleSharePDF(share, shareIndex, threshold, total, {
+        description,
+        language: pdfLanguage,
+      });
     } catch {
       setError(`Failed to generate PDF for Share ${shareIndex}`);
     } finally {

@@ -278,6 +278,52 @@ export function formatDate(date: Date): string {
 }
 
 // ---------------------------------------------------------------------------
+// PDF languages
+// ---------------------------------------------------------------------------
+
+export type PdfLanguage = 'en' | 'de';
+
+export const PDF_LANGUAGE_NAMES: Readonly<Record<PdfLanguage, string>> = {
+  en: 'English',
+  de: 'Deutsch',
+};
+
+interface PdfTexts {
+  readonly shareOf: (index: number, total: number) => string;
+  readonly requires: (threshold: number) => string;
+  readonly instructions: (othersNeeded: number) => string;
+}
+
+/** The fixed text on a share page. The description is printed as typed. */
+export const PDF_TEXTS: Readonly<Record<PdfLanguage, PdfTexts>> = {
+  en: {
+    shareOf: (index, total) => `Share ${index} of ${total}`,
+    requires: (threshold) => `Requires ${threshold} shares to recover`,
+    instructions: (othersNeeded) =>
+      `This is a piece of a TESSSERA document. Combine it with ${othersNeeded} other ${othersNeeded === 1 ? 'part' : 'parts'} to reveal the secret.`,
+  },
+  de: {
+    shareOf: (index, total) => `Teil ${index} von ${total}`,
+    requires: (threshold) => `Zur Wiederherstellung sind ${threshold} Teile nötig`,
+    instructions: (othersNeeded) =>
+      `Dies ist ein Teil eines TESSSERA-Dokuments. Kombinieren Sie ihn mit ${othersNeeded === 1 ? 'einem weiteren Teil' : `${othersNeeded} weiteren Teilen`}, um das Geheimnis wiederherzustellen.`,
+  },
+};
+
+/** German for a German browser, English otherwise. */
+export function defaultPdfLanguage(browserLanguage: string): PdfLanguage {
+  return browserLanguage.toLowerCase().startsWith('de') ? 'de' : 'en';
+}
+
+export interface SharePdfOptions {
+  readonly description?: string;
+  /** Language of the fixed text; English if not given. */
+  readonly language?: PdfLanguage;
+  /** Date printed in the header; today if not given. */
+  readonly date?: Date;
+}
+
+// ---------------------------------------------------------------------------
 // PDF page content stream
 // ---------------------------------------------------------------------------
 
@@ -286,8 +332,10 @@ function buildPageContentStream(
   meta: { readonly index: number; readonly total: number; readonly threshold: number },
   imageRef: string,
   description: string | undefined,
+  language: PdfLanguage,
   date: Date,
 ): Uint8Array {
+  const texts = PDF_TEXTS[language];
   let y = PAGE_HEIGHT - MARGIN;
   let stream = '';
 
@@ -313,7 +361,7 @@ function buildPageContentStream(
   stream += 'BT\n';
   stream += `/F1 15 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
-  stream += `(${pdfString(`Share ${meta.index} of ${meta.total}`)}) Tj\n`;
+  stream += `(${pdfString(texts.shareOf(meta.index, meta.total))}) Tj\n`;
   stream += 'ET\n';
 
   // --- Requires N shares ---
@@ -321,7 +369,7 @@ function buildPageContentStream(
   stream += 'BT\n';
   stream += `/F1 12 Tf\n`;
   stream += `${MARGIN} ${y} Td\n`;
-  stream += `(${pdfString(`Requires ${meta.threshold} shares to recover`)}) Tj\n`;
+  stream += `(${pdfString(texts.requires(meta.threshold))}) Tj\n`;
   stream += 'ET\n';
 
   // --- Separator line ---
@@ -347,9 +395,8 @@ function buildPageContentStream(
   }
 
   // --- Instructional text ---
-  const othersNeeded = meta.threshold - 1;
   const instructionLines = wrapTextToWidth(
-    `This is a piece of a TESSSERA document. Combine it with ${othersNeeded} other ${othersNeeded === 1 ? 'part' : 'parts'} to reveal the secret.`,
+    texts.instructions(meta.threshold - 1),
     11,
     TEXT_WIDTH,
   );
@@ -465,8 +512,7 @@ export async function buildSingleSharePDF(
   index: number,
   threshold: number,
   total: number,
-  description?: string,
-  date: Date = new Date(),
+  options: SharePdfOptions = {},
 ): Promise<Uint8Array> {
   const qrImage = await qrToRgb(share, QR_SIZE);
   const meta = { index, total, threshold };
@@ -487,7 +533,14 @@ export async function buildSingleSharePDF(
     qrImage.pixels,
   );
 
-  const streamBytes = buildPageContentStream(share, meta, 'Im0', description, date);
+  const streamBytes = buildPageContentStream(
+    share,
+    meta,
+    'Im0',
+    options.description,
+    options.language ?? 'en',
+    options.date ?? new Date(),
+  );
   const contentObjNum = addObject(
     `<<\n/Length ${streamBytes.length}\n>>`,
     streamBytes,
@@ -548,10 +601,9 @@ export async function exportSingleSharePDF(
   index: number,
   threshold: number,
   total: number,
-  description?: string,
-  date: Date = new Date(),
+  options: SharePdfOptions = {},
 ): Promise<void> {
-  const pdfBytes = await buildSingleSharePDF(share, index, threshold, total, description, date);
+  const pdfBytes = await buildSingleSharePDF(share, index, threshold, total, options);
   triggerDownload(pdfBytes, getShareFilename(index, total, 'pdf'), 'application/pdf');
 }
 
@@ -559,11 +611,12 @@ export async function exportAllSharesPDF(
   shares: readonly string[],
   threshold: number,
   total: number,
-  description?: string,
+  options: SharePdfOptions = {},
 ): Promise<void> {
-  const date = new Date(); // one date for all shares, even across midnight
+  // One date for all shares, even across midnight.
+  const sameDate = { ...options, date: options.date ?? new Date() };
   for (const shareStr of shares) {
     const meta = decodeShare(shareStr);
-    await exportSingleSharePDF(shareStr, meta.index, threshold, total, description, date);
+    await exportSingleSharePDF(shareStr, meta.index, threshold, total, sameDate);
   }
 }

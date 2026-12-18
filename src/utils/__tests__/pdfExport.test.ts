@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { shareTextLayout, helveticaWidth, wrapTextToWidth, pdfString, formatDate } from '../pdfExport';
+import { shareTextLayout, helveticaWidth, wrapTextToWidth, pdfString, formatDate,
+  PDF_TEXTS, defaultPdfLanguage } from '../pdfExport';
 
 describe('shareTextLayout', () => {
   it('uses 12pt for a short share', () => {
@@ -87,5 +88,30 @@ describe('formatDate', () => {
   it('writes the local date as YYYY-MM-DD with zero padding', () => {
     expect(formatDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
     expect(formatDate(new Date(2026, 11, 18))).toBe('2026-12-18');
+  });
+});
+
+describe('PDF_TEXTS', () => {
+  it('has the English page text', () => {
+    expect(PDF_TEXTS.en.shareOf(1, 5)).toBe('Share 1 of 5');
+    expect(PDF_TEXTS.en.requires(3)).toBe('Requires 3 shares to recover');
+    expect(PDF_TEXTS.en.instructions(1)).toContain('with 1 other part to reveal');
+    expect(PDF_TEXTS.en.instructions(2)).toContain('with 2 other parts to reveal');
+  });
+
+  it('has the German page text', () => {
+    expect(PDF_TEXTS.de.shareOf(1, 5)).toBe('Teil 1 von 5');
+    expect(PDF_TEXTS.de.requires(3)).toBe('Zur Wiederherstellung sind 3 Teile nötig');
+    expect(PDF_TEXTS.de.instructions(1)).toContain('mit einem weiteren Teil,');
+    expect(PDF_TEXTS.de.instructions(2)).toContain('mit 2 weiteren Teilen,');
+  });
+});
+
+describe('defaultPdfLanguage', () => {
+  it('picks German for a German browser and English otherwise', () => {
+    expect(defaultPdfLanguage('de')).toBe('de');
+    expect(defaultPdfLanguage('de-AT')).toBe('de');
+    expect(defaultPdfLanguage('en-US')).toBe('en');
+    expect(defaultPdfLanguage('fr')).toBe('en');
   });
 });
