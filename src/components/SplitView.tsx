@@ -166,6 +166,21 @@ export function SplitView() {
             Secret split into {result.total} shares. {result.threshold} required to reconstruct.
           </div>
 
+          <div className="form-group">
+            <label htmlFor="pdfLanguage">PDF language</label>
+            <select
+              id="pdfLanguage"
+              value={pdfLanguage}
+              onChange={(e) => setPdfLanguage(e.target.value as PdfLanguage)}
+            >
+              {(Object.keys(PDF_LANGUAGE_NAMES) as PdfLanguage[]).map((language) => (
+                <option key={language} value={language}>
+                  {PDF_LANGUAGE_NAMES[language]}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <ShareDisplay
             shares={result.shares}
             threshold={result.threshold}
@@ -181,20 +196,6 @@ export function SplitView() {
               <p className="export-group-desc">
                 One page per share with QR code and full text. Print and store in separate locations.
               </p>
-              <div className="form-group">
-                <label htmlFor="pdfLanguage">PDF language</label>
-                <select
-                  id="pdfLanguage"
-                  value={pdfLanguage}
-                  onChange={(e) => setPdfLanguage(e.target.value as PdfLanguage)}
-                >
-                  {(Object.keys(PDF_LANGUAGE_NAMES) as PdfLanguage[]).map((language) => (
-                    <option key={language} value={language}>
-                      {PDF_LANGUAGE_NAMES[language]}
-                    </option>
-                  ))}
-                </select>
-              </div>
               <button
                 className="btn primary"
                 onClick={handleExportPDF}
